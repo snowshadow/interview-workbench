@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "本地优先的实时面试转录与 AI 追问工作台",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/snowshadow/interview-workbench.git"
