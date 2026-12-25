@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/snowshadow/interview-workbench/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/snowshadow/interview-workbench/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI"></a>
-  <a href="https://github.com/snowshadow/interview-workbench/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red?style=flat-square" alt="MIT + NO CLAUDE License (MITNC-1.0)"></a>
+  <a href="https://github.com/snowshadow/interview-workbench/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red?style=flat-square" alt="MIT + No Capture License (MITNC-1.1)"></a>
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A522.23.4-339933?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 22.23.4 or newer">
   <img src="https://img.shields.io/badge/Local--first-0071E3?style=flat-square" alt="Local-first">
   <img src="https://img.shields.io/badge/MCP-enabled-6B5DD3?style=flat-square" alt="MCP enabled">
@@ -252,4 +252,4 @@ npm run build
 
 ## 许可证
 
-[MIT + NO CLAUDE (MITNC-1.0)](LICENSE)（[MITNC-1.0](https://github.com/the-shop/mitnc)）。详见 [LICENSE](LICENSE)。
+[MIT + No Capture (MITNC-1.1)](LICENSE)（[MITNC-1.1](https://github.com/the-shop/mitnc)）。详见 [LICENSE](LICENSE)。
