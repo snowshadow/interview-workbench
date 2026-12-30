@@ -8,6 +8,25 @@ export function ProviderSettingsDialog({ draft, error, onChange, onClose, onSubm
     }));
   }
 
+  function selectLlmProvider(providerId) {
+    const selected = (draft?.llm?.providers || []).find((item) => item.id === providerId);
+    if (!selected) {
+      patchSection("llm", { provider: providerId });
+      return;
+    }
+    const keepModel = selected.suggestedModels?.includes(draft.llm.model);
+    patchSection("llm", {
+      provider: selected.id,
+      baseUrl: selected.fixedBaseUrl || selected.defaultBaseUrl || draft.llm.baseUrl,
+      baseUrlLocked: Boolean(selected.fixedBaseUrl),
+      suggestedModels: selected.suggestedModels || [],
+      model: keepModel ? draft.llm.model : (selected.defaultModel || draft.llm.model),
+    });
+  }
+
+  const llmDescription = (draft?.llm?.providers || []).find((item) => item.id === draft?.llm?.provider)?.description
+    || "DeepSeek 或其他兼容 OpenAI 的服务";
+
   return (
     <div
       className="dialog-backdrop"
@@ -133,18 +152,37 @@ export function ProviderSettingsDialog({ draft, error, onChange, onClose, onSubm
                 <div className="provider-section-heading">
                   <div>
                     <h3>大模型</h3>
-                    <p>DeepSeek 或其他兼容 OpenAI 的服务</p>
+                    <p>{llmDescription}</p>
                   </div>
                   <span className={`provider-state ${draft.llm.configured ? "ready" : "warn"}`}>
                     {draft.llm.configured ? "已配置" : "待配置"}
                   </span>
                 </div>
                 <label>
+                  <span>服务商</span>
+                  <select
+                    onChange={(event) => selectLlmProvider(event.target.value)}
+                    value={draft.llm.provider || "openai-compatible"}
+                  >
+                    {(draft.llm.providers || [
+                      { id: "openai-compatible", label: "OpenAI 兼容" },
+                    ]).map((item) => (
+                      <option key={item.id} value={item.id}>{item.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
                   <span>API Key</span>
                   <input
                     autoComplete="new-password"
                     onChange={(event) => patchSection("llm", { apiKey: event.target.value })}
-                    placeholder={draft.llm.apiKeyConfigured ? "已配置，留空则不修改" : "请输入大模型 API Key"}
+                    placeholder={
+                      draft.llm.apiKeyConfigured
+                        ? "已配置，留空则不修改"
+                        : draft.llm.provider === "demonroute"
+                          ? "请输入 DemonRoute API Key"
+                          : "请输入大模型 API Key"
+                    }
                     type="password"
                     value={draft.llm.apiKey}
                   />
@@ -164,15 +202,24 @@ export function ProviderSettingsDialog({ draft, error, onChange, onClose, onSubm
                     <span>API 地址</span>
                     <input
                       onChange={(event) => patchSection("llm", { baseUrl: event.target.value })}
+                      readOnly={Boolean(draft.llm.baseUrlLocked)}
                       value={draft.llm.baseUrl}
                     />
                   </label>
                   <label>
                     <span>模型名称</span>
                     <input
+                      list={draft.llm.suggestedModels?.length ? "llm-suggested-models" : undefined}
                       onChange={(event) => patchSection("llm", { model: event.target.value })}
                       value={draft.llm.model}
                     />
+                    {draft.llm.suggestedModels?.length ? (
+                      <datalist id="llm-suggested-models">
+                        {draft.llm.suggestedModels.map((model) => (
+                          <option key={model} value={model} />
+                        ))}
+                      </datalist>
+                    ) : null}
                   </label>
                 </div>
                 <details className="settings-details">

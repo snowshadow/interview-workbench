@@ -1541,6 +1541,7 @@ function App() {
             url: providerSettingsDraft.asr.url,
           },
           llm: {
+            provider: providerSettingsDraft.llm.provider,
             apiKey: providerSettingsDraft.llm.apiKey,
             clearApiKey: providerSettingsDraft.llm.clearApiKey,
             baseUrl: providerSettingsDraft.llm.baseUrl,
