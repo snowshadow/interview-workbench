@@ -1,6 +1,11 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertOutboundUrl, loadOutboundPolicy } from "./outbound-url.js";
+import {
+  getLlmProviderDefinition,
+  normalizeLlmProviderId,
+  resolveLlmBaseUrl,
+} from "./providers/llm/index.js";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const projectDir = path.resolve(serverDir, "..");
@@ -31,9 +36,25 @@ export function loadConfig(env = process.env) {
     );
   }
 
-  const llmBaseUrl = String(
-    env.DEEPSEEK_BASE_URL || env.LLM_BASE_URL || "https://api.deepseek.com",
-  ).replace(/\/$/, "");
+  const llmProvider = normalizeLlmProviderId(env.LLM_PROVIDER);
+  const llmDefinition = getLlmProviderDefinition(llmProvider);
+  const requestedLlmBaseUrl = llmProvider === "demonroute"
+    ? (env.DEMONROUTE_BASE_URL || env.LLM_BASE_URL || llmDefinition.defaultBaseUrl)
+    : (env.DEEPSEEK_BASE_URL || env.LLM_BASE_URL || llmDefinition.defaultBaseUrl);
+  const llmBaseUrl = resolveLlmBaseUrl(llmProvider, requestedLlmBaseUrl);
+  const llmApiKey = String(
+    (llmProvider === "demonroute"
+      ? env.DEMONROUTE_API_KEY || env.LLM_API_KEY
+      : env.DEEPSEEK_API_KEY || env.LLM_API_KEY) || "",
+  );
+  const llmModel = String(
+    (llmProvider === "demonroute"
+      ? env.DEMONROUTE_MODEL || env.LLM_MODEL
+      : env.DEEPSEEK_MODEL || env.LLM_MODEL) || llmDefinition.defaultModel,
+  );
+  const llmTimeoutSource = llmProvider === "demonroute"
+    ? (env.DEMONROUTE_TIMEOUT_MS || env.LLM_TIMEOUT_MS)
+    : (env.DEEPSEEK_TIMEOUT_MS || env.LLM_TIMEOUT_MS);
   const asrUrl = String(
     env.VOLCENGINE_ASR_URL ||
       "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
@@ -59,11 +80,11 @@ export function loadConfig(env = process.env) {
     logMaxBytes: readInteger(env.WORKBENCH_LOG_MAX_BYTES, 5 * 1024 * 1024, 65536),
     logMaxFiles: readInteger(env.WORKBENCH_LOG_MAX_FILES, 3, 1, 20),
     llm: {
-      provider: String(env.LLM_PROVIDER || "openai-compatible"),
-      apiKey: String(env.DEEPSEEK_API_KEY || env.LLM_API_KEY || ""),
+      provider: llmProvider,
+      apiKey: llmApiKey,
       baseUrl: llmBaseUrl,
-      model: String(env.DEEPSEEK_MODEL || env.LLM_MODEL || "deepseek-chat"),
-      timeoutMs: readInteger(env.DEEPSEEK_TIMEOUT_MS, 75000, 1000, 300000),
+      model: llmModel,
+      timeoutMs: readInteger(llmTimeoutSource, 75000, 1000, 300000),
     },
     asr: {
       provider: String(env.ASR_PROVIDER || "volcengine"),

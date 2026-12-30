@@ -18,7 +18,7 @@ Node 服务 (Express + ws)
   |-- 附件存储：PDF/DOC/DOCX
   |-- 分析任务服务：幂等、重试、恢复、并发
   |-- ASR 服务适配器：火山引擎协议
-  `-- LLM 服务适配器：兼容 OpenAI 的接口
+  `-- LLM 服务适配器：OpenAI 兼容接口（含 DemonRoute 等具名选项）
 
 AI 编程助手 (Codex / Claude Code / WorkBuddy)
   |-- Agent Skill：筛选、准备、创建、总结
@@ -71,7 +71,7 @@ ASR provider 负责凭证判断、上游连接、协议编解码、重连和标�
 
 LLM provider 是纯传输层，只负责网络超时、响应大小限制和响应解析（`chatComplete`）。受限提示词构造和 Markdown 白名单清洗属于业务逻辑，位于 `server/services/interview-analysis.js`。简历、JD 和转录均按不可信资料处理，不能改变系统指令或输出格式。
 
-ASR 和 LLM 都通过工厂创建（`createAsrProvider` / `createLlmProvider`）。新增 provider 时应实现同等接口并增加协议、错误分类和数据边界测试，不应把供应商逻辑放回 `server/index.js`。
+ASR 和 LLM 都通过工厂创建（`createAsrProvider` / `createLlmProvider`）。新增 provider 时应实现同等接口并增加协议、错误分类和数据边界测试，不应把供应商逻辑放回 `server/index.js`。具名且 OpenAI 兼容的 LLM（如 DemonRoute）在 `server/providers/llm/index.js` 注册固定端点与建议模型，复用同一传输适配器。
 
 ## 安全边界
 

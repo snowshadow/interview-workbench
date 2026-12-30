@@ -2722,6 +2722,12 @@ button.status-picker-trigger.purple:hover:not(:disabled) {
   margin-top: 12px;
 }
 
+.provider-settings-dialog input:read-only {
+  color: var(--text-secondary);
+  cursor: default;
+  opacity: 0.92;
+}
+
 .settings-details {
   margin-top: 12px;
   border-top: 1px solid var(--hairline);

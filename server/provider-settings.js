@@ -1,16 +1,28 @@
 import { assertOutboundUrl, loadOutboundPolicy } from "./outbound-url.js";
+import {
+  getLlmProviderDefinition,
+  listLlmProviderDefinitions,
+  normalizeLlmProviderId,
+  resolveLlmBaseUrl,
+} from "./providers/llm/index.js";
 
 export function buildEffectiveProviderConfig(baseConfig, storedSettings = {}) {
   const storedAsr = storedSettings.asr || {};
   const storedLlm = storedSettings.llm || {};
+  const provider = normalizeLlmProviderId(storedLlm.provider || baseConfig.llm.provider);
+  const mergedLlm = {
+    ...baseConfig.llm,
+    ...presentValues(storedLlm, ["apiKey", "baseUrl", "model", "timeoutMs"]),
+    provider,
+  };
   return {
     asr: {
       ...baseConfig.asr,
       ...presentValues(storedAsr, ["apiKey", "appKey", "accessKey", "resourceId", "url"]),
     },
     llm: {
-      ...baseConfig.llm,
-      ...presentValues(storedLlm, ["apiKey", "baseUrl", "model", "timeoutMs"]),
+      ...mergedLlm,
+      baseUrl: resolveLlmBaseUrl(provider, mergedLlm.baseUrl),
     },
   };
 }
@@ -20,6 +32,11 @@ export function normalizeProviderSettingsPatch(current = {}, patch = {}, policy 
   const currentLlm = current.llm || {};
   const patchAsr = patch.asr || {};
   const patchLlm = patch.llm || {};
+  const provider = normalizeLlmProviderId(patchLlm.provider ?? currentLlm.provider);
+  const definition = getLlmProviderDefinition(provider);
+  const requestedBaseUrl = patchLlm.baseUrl ?? currentLlm.baseUrl ?? definition.defaultBaseUrl;
+  const resolvedBaseUrl = resolveLlmBaseUrl(provider, requestedBaseUrl);
+  const requestedModel = patchLlm.model ?? currentLlm.model ?? definition.defaultModel;
   return {
     asr: {
       apiKey: nextSecret(currentAsr.apiKey, patchAsr.apiKey, patchAsr.clearApiKey),
@@ -37,20 +54,23 @@ export function normalizeProviderSettingsPatch(current = {}, patch = {}, policy 
       url: normalizeUrl(patchAsr.url ?? currentAsr.url, ["ws:", "wss:"], "ASR 地址", policy),
     },
     llm: {
+      provider,
       apiKey: nextSecret(currentLlm.apiKey, patchLlm.apiKey, patchLlm.clearApiKey),
       baseUrl: normalizeUrl(
-        patchLlm.baseUrl ?? currentLlm.baseUrl,
+        resolvedBaseUrl,
         ["http:", "https:"],
         "大模型 API 地址",
         policy,
       ).replace(/\/$/, ""),
-      model: requiredText(patchLlm.model ?? currentLlm.model, "模型名称", 300),
+      model: requiredText(requestedModel, "模型名称", 300),
       timeoutMs: normalizeTimeout(patchLlm.timeoutMs ?? currentLlm.timeoutMs),
     },
   };
 }
 
 export function publicProviderSettings(config, storedSettings = {}) {
+  const provider = normalizeLlmProviderId(config.llm.provider);
+  const definition = getLlmProviderDefinition(provider);
   return {
     asr: {
       configured: Boolean(config.asr.apiKey || (config.asr.appKey && config.asr.accessKey)),
@@ -67,8 +87,12 @@ export function publicProviderSettings(config, storedSettings = {}) {
       configured: Boolean(config.llm.apiKey && config.llm.baseUrl && config.llm.model),
       apiKeyConfigured: Boolean(config.llm.apiKey),
       apiKeyStored: Boolean(storedSettings.llm?.apiKey),
-      baseUrl: config.llm.baseUrl,
+      provider,
+      providers: listLlmProviderDefinitions(),
+      baseUrl: resolveLlmBaseUrl(provider, config.llm.baseUrl),
+      baseUrlLocked: Boolean(definition?.fixedBaseUrl),
       model: config.llm.model,
+      suggestedModels: [...(definition?.suggestedModels || [])],
       timeoutMs: config.llm.timeoutMs,
     },
   };

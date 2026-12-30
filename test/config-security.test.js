@@ -40,6 +40,17 @@ test("startup config rejects metadata provider URLs", () => {
   );
 });
 
+test("startup config accepts DemonRoute as a named LLM provider", () => {
+  const config = loadConfig({
+    LLM_PROVIDER: "demonroute",
+    DEMONROUTE_API_KEY: "demonroute-key",
+  });
+  assert.equal(config.llm.provider, "demonroute");
+  assert.equal(config.llm.baseUrl, "https://api.demonroute.com/v1");
+  assert.equal(config.llm.apiKey, "demonroute-key");
+  assert.equal(config.llm.model, "deepseek-v4.1-flash-1214-abliterated");
+});
+
 test("HTTP and WebSocket requests enforce origin and bearer token", () => {
   const security = createSecurity({
     accessToken: "secret",

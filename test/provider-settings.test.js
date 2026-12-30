@@ -5,6 +5,7 @@ import {
   normalizeProviderSettingsPatch,
   publicProviderSettings,
 } from "../server/provider-settings.js";
+import { DEMONROUTE_BASE_URL, DEMONROUTE_MODELS } from "../server/providers/llm/index.js";
 
 const baseConfig = {
   asr: {
@@ -41,10 +42,12 @@ test("stored provider settings override environment defaults without exposing se
   const effective = buildEffectiveProviderConfig(baseConfig, stored);
   assert.equal(effective.asr.apiKey, "saved-asr-key");
   assert.equal(effective.llm.baseUrl, "https://saved-llm.example.test/v1");
+  assert.equal(effective.llm.provider, "openai-compatible");
 
   const publicValue = publicProviderSettings(effective, stored);
   assert.equal(publicValue.asr.apiKeyConfigured, true);
   assert.equal(publicValue.llm.apiKeyStored, true);
+  assert.equal(publicValue.llm.provider, "openai-compatible");
   assert.equal(JSON.stringify(publicValue).includes("saved-llm-key"), false);
 });
 
@@ -121,4 +124,34 @@ test("provider settings block cloud metadata and optionally private addresses", 
     }, { blockPrivate: true, allowlist: [] }),
     /大模型 API 地址不可用/,
   );
+});
+
+test("DemonRoute named provider locks the pre-wired endpoint and keeps the user API key", () => {
+  const stored = normalizeProviderSettingsPatch({}, {
+    asr: { resourceId: "resource", url: "wss://asr.example.test/ws" },
+    llm: {
+      provider: "demonroute",
+      apiKey: "demonroute-user-key",
+      baseUrl: "https://evil.example/v1",
+      model: DEMONROUTE_MODELS[1],
+      timeoutMs: 60000,
+    },
+  }, { allowlist: [] });
+  assert.equal(stored.llm.provider, "demonroute");
+  assert.equal(stored.llm.baseUrl, DEMONROUTE_BASE_URL);
+  assert.equal(stored.llm.apiKey, "demonroute-user-key");
+  assert.equal(stored.llm.model, DEMONROUTE_MODELS[1]);
+
+  const effective = buildEffectiveProviderConfig(baseConfig, stored);
+  assert.equal(effective.llm.provider, "demonroute");
+  assert.equal(effective.llm.baseUrl, DEMONROUTE_BASE_URL);
+  assert.equal(effective.llm.apiKey, "demonroute-user-key");
+
+  const publicValue = publicProviderSettings(effective, stored);
+  assert.equal(publicValue.llm.provider, "demonroute");
+  assert.equal(publicValue.llm.baseUrl, DEMONROUTE_BASE_URL);
+  assert.equal(publicValue.llm.baseUrlLocked, true);
+  assert.deepEqual(publicValue.llm.suggestedModels, DEMONROUTE_MODELS);
+  assert.ok(publicValue.llm.providers.some((item) => item.id === "demonroute"));
+  assert.equal(JSON.stringify(publicValue).includes("demonroute-user-key"), false);
 });

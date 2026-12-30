@@ -130,7 +130,7 @@ AI 面试助手在转录期间每 30 秒整理新增的已确认文本，停止�
 - 默认仅监听本机；远程部署支持访问令牌和来源限制
 - 本地 MCP 服务与四个通用 Agent Skill，支持无导出面试总结
 
-当前内置的 ASR 服务适配器是火山引擎，LLM 服务适配器支持兼容 OpenAI Chat Completions 的接口，默认配置示例使用 DeepSeek。
+当前内置的 ASR 服务适配器是火山引擎。LLM 服务适配器支持兼容 OpenAI Chat Completions 的接口：可选 **OpenAI 兼容**（默认预填 DeepSeek）或 **DemonRoute**（端点预置为 `https://api.demonroute.com/v1`，使用你自己的 DemonRoute API Key）。
 
 ## 快速开始
 
@@ -187,7 +187,9 @@ node scripts/install-skills.mjs codex
 普通用户直接使用网页里的**配置**入口：
 
 - 火山引擎：填写新版 API Key；使用旧版控制台时也可以展开填写 App Key 和 Access Key
-- 大模型：填写 API Key；DeepSeek API 地址和默认模型已经预填
+- 大模型：先选择服务商，再填写 API Key
+  - OpenAI 兼容：DeepSeek API 地址和默认模型已经预填，也可改成其他兼容接口
+  - DemonRoute：API 地址预置为 `https://api.demonroute.com/v1`，模型可从建议列表选择或自行填写
 - 高级参数默认折叠，通常不需要修改
 
 网页不会读取或显示已经保存的密钥。密钥保存在本机 SQLite 中，不会进入完整 JSON 导出；再次保存时留空即可保留原密钥。
@@ -205,7 +207,8 @@ node scripts/install-skills.mjs codex
 | `WORKBENCH_OUTBOUND_ALLOWLIST` | 逗号分隔的出站主机名白名单；为空则不额外限制 |
 | `WORKBENCH_RESUME_ROOTS` | MCP 读取简历时额外允许的目录，逗号或冒号分隔 |
 | `VOLCENGINE_ASR_*` | 可选，为网页配置提供火山引擎默认值 |
-| `LLM_*` 或 `DEEPSEEK_*` | 可选，为网页配置提供大模型默认值 |
+| `LLM_PROVIDER` | 可选，`openai-compatible`（默认）或 `demonroute` |
+| `LLM_*` / `DEEPSEEK_*` / `DEMONROUTE_*` | 可选，为网页配置提供大模型默认值；DemonRoute 只需 Key 与模型 |
 
 环境变量仍适合自动化部署。网页中保存的 provider 配置优先于对应环境变量；删除网页保存值后会回退到环境变量。远程模式下，网页要求输入连接口令，口令仅保存在当前浏览器会话。
 
